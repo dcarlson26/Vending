@@ -974,7 +974,7 @@ function renderTransactionSummary(transactions){
 
                 <div>Realized Profit</div>
                 <div>${formatProfit(realizedProfit)}</div>
-                
+
                 <div>Inventory Added (Market)</div>
                 <div>$${inventoryAdded.toFixed(2)}</div>
 
@@ -1003,7 +1003,9 @@ function getRealizedProfit(transaction) {
 
     const costBasis = transaction.items
         .filter(item => item.direction === "OUT")
-        .reduce((total, item) => total + Number(item.value || 0), 0);
+        .reduce((total, item) => {
+            return total + Number(item.acquisition_value || 0);
+        }, 0);
 
     return Number(transaction.cash_received || 0) - costBasis;
 }
