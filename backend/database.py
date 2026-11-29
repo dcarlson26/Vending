@@ -355,8 +355,21 @@ def get_transactions_by_date(start_date,end_date):
                 ti.value,
                 ti.market_value,
 
+                c.card_id,
                 c.product_id,
-                c.condition
+                c.condition,
+
+                (
+                    SELECT acquisition_ti.value
+                    FROM transaction_items acquisition_ti
+                    JOIN transactions acquisition_t
+                        ON acquisition_t.transaction_id = acquisition_ti.transaction_id
+                    WHERE acquisition_ti.card_id = c.card_id
+                        AND acquisition_ti.direction = 'IN'
+                    ORDER BY acquisition_t.transaction_date ASC,
+                            acquisition_t.transaction_id ASC
+                    LIMIT 1
+                ) AS acquisition_value
 
             FROM transactions t
 
@@ -390,11 +403,13 @@ def get_transactions_by_date(start_date,end_date):
                 }
 
             transactions[transaction_id]["items"].append({
+                "card_id": row["card_id"],
                 "product_id": row["product_id"],
                 "condition": row["condition"],
                 "direction": row["direction"],
                 "value": row["value"],
-                "market_value": row["market_value"]
+                "market_value": row["market_value"],
+                "acquisition_value": row["acquisition_value"]
             })
 
         return list(transactions.values())
@@ -433,3 +448,20 @@ def mark_card_out_of_stock(card_id, conn):
         """,
         (card_id,)
     )
+
+def get_public_inventory():
+    conn = get_connection()
+
+    rows = conn.execute("""
+        SELECT
+            product_id,
+            COUNT(*) AS quantity
+        FROM cards
+        WHERE in_stock = TRUE
+        GROUP BY product_id
+        ORDER BY product_id;
+    """).fetchall()
+
+    conn.close()
+
+    return [dict(row) for row in rows]
