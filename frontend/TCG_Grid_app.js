@@ -833,6 +833,11 @@ function renderTransactions(transactions) {
                 : transaction.cash_paid > 0
                     ? `Cash paid: $${transaction.cash_paid.toFixed(2)}`
                     : "No cash";
+        const realizedProfit = getRealizedProfit(transaction);
+
+        const profitText = realizedProfit !== null
+            ? `Profit: ${formatProfit(realizedProfit)}`
+            : "";
 
         header.innerHTML = `
             <span>
@@ -841,7 +846,9 @@ function renderTransactions(transactions) {
             </span>
 
             <span>
-                ${cashText} &nbsp; ▼
+                ${cashText}
+                ${profitText ? ` | ${profitText}` : ""}
+                &nbsp; ▼
             </span>
         `;
 
@@ -885,7 +892,9 @@ function renderTransactions(transactions) {
                 </span>
 
                 <span>
-                    ${cashText} &nbsp; ${isHidden ? "▲" : "▼"}
+                    ${cashText}
+                    ${profitText ? ` | ${profitText}` : ""}
+                    &nbsp; ${isHidden ? "▲" : "▼"}
                 </span>
             `;
         });
@@ -915,12 +924,14 @@ function renderTransactionSummary(transactions){
     let tradeCashPaid = 0;
     let tradeValueIn = 0;
     let tradeValueOut = 0;
+    let realizedProfit = 0;
 
     for (const transaction of transactions) {
 
         // Actual cash received from selling cards
         if (transaction.transaction_type === "SELL") {
             sales += Number(transaction.cash_received);
+            realizedProfit += getRealizedProfit(transaction);
         }
 
         // Actual cash paid/received as part of trades
@@ -961,6 +972,9 @@ function renderTransactionSummary(transactions){
                 <div>Sales</div>
                 <div>$${sales.toFixed(2)}</div>
 
+                <div>Realized Profit</div>
+                <div>${formatProfit(realizedProfit)}</div>
+                
                 <div>Inventory Added (Market)</div>
                 <div>$${inventoryAdded.toFixed(2)}</div>
 
@@ -981,6 +995,23 @@ function renderTransactionSummary(transactions){
             </div>
         </div>
     `;    
+}
+function getRealizedProfit(transaction) {
+    if (transaction.transaction_type !== "SELL") {
+        return null;
+    }
+
+    const costBasis = transaction.items
+        .filter(item => item.direction === "OUT")
+        .reduce((total, item) => total + Number(item.value || 0), 0);
+
+    return Number(transaction.cash_received || 0) - costBasis;
+}
+
+function formatProfit(value) {
+    return value < 0
+        ? `-$${Math.abs(value).toFixed(2)}`
+        : `+$${value.toFixed(2)}`;
 }
 function getLocalDateString() {
     const today = new Date();
@@ -1009,6 +1040,7 @@ function toggleTransactionPanel() {
         }, 50);
     }
 }
+
 function updateTransactionPanelHeader() {
     const title = document.getElementById("transactionPanelTitle");
     let count = 0;
