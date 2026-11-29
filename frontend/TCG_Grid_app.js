@@ -282,7 +282,7 @@ function updateTransactionTotals() {
     const tradeDifference = cashOutgoingVal-(Math.round(incomingValue));
     const absoluteDifference = Math.abs(tradeDifference);
     if (transactionType === "BUY") {
-        cash_paid = Math.round(cashIncomingVal * .7);
+        cash_paid = Math.round(cashIncomingVal);
         cash_received = 0;
     }
     else if (transactionType === "SELL") {
