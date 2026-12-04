@@ -24,7 +24,6 @@
             min-width: 0;
             box-sizing: border-box;
         }
-
         .card {
             width: 100%;
             max-width: 100%;
@@ -91,12 +90,38 @@
             flex: 1;
             min-width: 0;
         }
+        .sell-planner-card-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+            width: 100%;
+            box-sizing: border-box;
+            align-items: start;
+        }
 
+        .sell-planner-card-list > .card {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        .sell-planner-excluded {
+            margin-top: 20px;
+            border-top: 1px solid #888;
+            padding-top: 10px;
+        }
+
+        .sell-planner-excluded summary {
+            cursor: pointer;
+            font-weight: bold;
+            padding: 8px 0;
+        }
         @media (max-width: 600px) {
             #searchResults {
                 grid-template-columns: 1fr;
             }
-
+            .sell-planner-card-list {
+                grid-template-columns: 1fr;
+            }
             .card-actions {
                 flex-direction: column;
             }
@@ -524,7 +549,7 @@
     <button id="inventoryTab">
         Inventory
     </button>
-    
+
     <button id="sellPlannerTab">Sell Planner</button>
 
     <button id="transactionTab">

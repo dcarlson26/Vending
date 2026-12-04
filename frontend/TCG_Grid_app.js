@@ -1254,14 +1254,18 @@ function renderSellPlannerLists(results) {
             <h3>Display Case ($10 and over)</h3>
             <div id="sellPlannerCase" class="sell-planner-card-list"></div>
         </div>
+
         <div class="sell-planner-bucket">
             <h3>Binder (under $10)</h3>
             <div id="sellPlannerBinder" class="sell-planner-card-list"></div>
         </div>
-        <div class="sell-planner-bucket">
-            <h3>Excluded</h3>
+
+        <details class="sell-planner-excluded">
+            <summary>
+                Excluded Cards (${results.excluded.length})
+            </summary>
             <div id="sellPlannerExcluded" class="sell-planner-card-list"></div>
-        </div>
+        </details>
     `;
 
     renderSellPlannerCardList(
