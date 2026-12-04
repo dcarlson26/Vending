@@ -1336,12 +1336,19 @@ function renderSellPlannerCardList(containerId, cards) {
             </div>
 
             <div class="sell-planner-card-values">
-                <div>Market: $${card.product?.price
-                    ? Number(card.product.price).toFixed(2)
-                    : "N/A"}</div>
-                <div>Expected sale: $${card.expectedSalePrice !== undefined
-                    ? card.expectedSalePrice.toFixed(2)
-                    : "N/A"}</div>
+                <div>Market: ${
+                    card.product?.price !== null &&
+                    card.product?.price !== undefined &&
+                    card.product?.price !== "" &&
+                    Number.isFinite(Number(card.product.price))
+                        ? `$${Number(card.product.price).toFixed(2)}`
+                        : "N/A"
+                }</div>
+                <div>Expected sale: ${
+                    Number.isFinite(card.expectedSalePrice)
+                        ? `$${card.expectedSalePrice.toFixed(2)}`
+                        : "N/A"
+                }</div>
                 <div>Acquisition: ${card.acquisitionCost !== undefined
                     ? `$${card.acquisitionCost.toFixed(2)}`
                     : "N/A"}</div>
