@@ -1356,10 +1356,10 @@ function renderSellPlannerCardList(containerId, cards) {
     }
 }
 function showSellPlanner() {
-    document.getElementById("searchView").style.display = "none";
-    document.getElementById("inventoryView").style.display = "none";
-    document.getElementById("transactionView").style.display = "none";
-    document.getElementById("sellPlannerView").style.display = "block";
+    document.getElementById("searchTab").style.display = "none";
+    document.getElementById("inventoryTab").style.display = "none";
+    document.getElementById("transactionTab").style.display = "none";
+    document.getElementById("sellPlannerTab").style.display = "block";
 
     loadSellPlanner();
 }
