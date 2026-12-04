@@ -1322,12 +1322,14 @@ function renderSellPlannerCardList(containerId, cards) {
 
         const profitText = card.profitPercent === null
             ? "Free acquisition"
-            : `${card.profitPercent.toFixed(1)}% profit`;
+            : Number.isFinite(card.profitPercent)
+                ? `${card.profitPercent.toFixed(1)}% profit`
+                : "N/A";
 
-        const profitAmount = card.profit === undefined
-            ? ""
-            : `$${card.profit.toFixed(2)}`;
-
+        const profitAmount = Number.isFinite(card.profit)
+            ? `$${card.profit.toFixed(2)}`
+            : "";
+            
         item.innerHTML = `
             <div class="sell-planner-card-info">
                 <strong>${productName}</strong>
@@ -1349,9 +1351,11 @@ function renderSellPlannerCardList(containerId, cards) {
                         ? `$${card.expectedSalePrice.toFixed(2)}`
                         : "N/A"
                 }</div>
-                <div>Acquisition: ${card.acquisitionCost !== undefined
-                    ? `$${card.acquisitionCost.toFixed(2)}`
-                    : "N/A"}</div>
+                <div>Acquisition: ${
+                    Number.isFinite(card.acquisitionCost)
+                        ? `$${card.acquisitionCost.toFixed(2)}`
+                        : "N/A"
+                }</div>
                 <div>${profitAmount} ${profitText}</div>
                 ${card.reason
                     ? `<div class="sell-planner-exclusion">${card.reason}</div>`
