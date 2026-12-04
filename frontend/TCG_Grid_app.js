@@ -8,6 +8,7 @@ let cash_received = 0;
 let inventorySortColumn = null;
 let inventorySortDirection = "asc";
 let currentInventory = [];
+let sellPlannerCards = [];
 
 async function loadData() {
     //update to data_local.txt later
@@ -1077,6 +1078,293 @@ function updateTransactionPanelHeader() {
 }
 
 
+//sell planner
+
+async function loadSellPlanner() {
+    const container = document.getElementById("sellPlannerResults");
+    container.textContent = "Loading sell planner...";
+
+    try {
+        const response = await fetch("/api/sell_planner");
+
+        if (!response.ok) {
+            throw new Error("Failed to load sell planner data");
+        }
+
+        sellPlannerCards = await response.json();
+
+        renderSellPlanner();
+    } catch (error) {
+        console.error("Sell Planner error:", error);
+        container.textContent = "Unable to load sell planner.";
+    }
+}
+
+function evaluateSellPlannerCards() {
+    const threshold = Number(
+        document.getElementById("sellProfitThreshold").value
+    );
+
+    const results = {
+        case: [],
+        binder: [],
+        excluded: []
+    };
+
+    for (const card of sellPlannerCards) {
+        const product = products.find(
+            p => Number(p.product_id) === Number(card.product_id)
+        );
+
+        let reason = null;
+
+        if (!product) {
+            reason = "Product information unavailable";
+        } else if (
+            product.price === null ||
+            product.price === undefined ||
+            !Number.isFinite(Number(product.price))
+        ) {
+            reason = "Market price unavailable";
+        } else if (!card.has_acquisition_record ||
+                   card.acquisition_value === null ||
+                   card.acquisition_value === undefined) {
+            reason = "Acquisition cost unavailable";
+        }
+
+        if (reason) {
+            results.excluded.push({
+                ...card,
+                product,
+                reason
+            });
+            continue;
+        }
+
+        const acquisitionCost = Number(card.acquisition_value);
+        const expectedSalePrice = Math.round(Number(product.price));
+
+        if (acquisitionCost < 0) {
+            results.excluded.push({
+                ...card,
+                product,
+                reason: "Invalid acquisition cost"
+            });
+            continue;
+        }
+
+        if (expectedSalePrice <= 0) {
+            results.excluded.push({
+                ...card,
+                product,
+                reason: "Expected sale price is $0"
+            });
+            continue;
+        }
+
+        const profit = expectedSalePrice - acquisitionCost;
+
+        // A free card has no meaningful percentage return.
+        // It qualifies if it can be sold for a positive amount.
+        const profitPercent = acquisitionCost === 0
+            ? null
+            : (profit / acquisitionCost) * 100;
+
+        const eligible = acquisitionCost === 0
+            ? true
+            : profitPercent >= threshold;
+
+        const evaluatedCard = {
+            ...card,
+            product,
+            acquisitionCost,
+            expectedSalePrice,
+            profit,
+            profitPercent,
+            eligible
+        };
+
+        if (!eligible) {
+            evaluatedCard.reason = "Below profit threshold";
+            results.excluded.push(evaluatedCard);
+        } else if (expectedSalePrice >= 10) {
+            results.case.push(evaluatedCard);
+        } else {
+            results.binder.push(evaluatedCard);
+        }
+    }
+
+    // Highest expected sale price first.
+    results.case.sort(
+        (a, b) => b.expectedSalePrice - a.expectedSalePrice
+    );
+
+    results.binder.sort(
+        (a, b) => b.expectedSalePrice - a.expectedSalePrice
+    );
+
+    results.excluded.sort(
+        (a, b) =>
+            (b.expectedSalePrice || 0) - (a.expectedSalePrice || 0)
+    );
+
+    return results;
+}
+
+function renderSellPlanner() {
+    const results = evaluateSellPlannerCards();
+
+    renderSellPlannerSummary(results);
+    renderSellPlannerLists(results);
+}
+
+function renderSellPlannerSummary(results) {
+    const summary = document.getElementById("sellPlannerSummary");
+
+    const allEligible = [
+        ...results.case,
+        ...results.binder
+    ];
+
+    const uniqueProducts = new Set(
+        allEligible.map(card => card.product_id)
+    );
+
+    const totalProfit = allEligible.reduce(
+        (total, card) => total + card.profit,
+        0
+    );
+
+    summary.innerHTML = `
+        <div class="sell-planner-summary">
+            <div>
+                <strong>Eligible cards</strong>
+                <div>${allEligible.length}</div>
+                <small>${uniqueProducts.size} unique products</small>
+            </div>
+
+            <div>
+                <strong>Display case ($10+)</strong>
+                <div>${results.case.length}</div>
+            </div>
+
+            <div>
+                <strong>Binder (under $10)</strong>
+                <div>${results.binder.length}</div>
+            </div>
+
+            <div>
+                <strong>Excluded</strong>
+                <div>${results.excluded.length}</div>
+            </div>
+
+            <div>
+                <strong>Potential profit</strong>
+                <div>$${totalProfit.toFixed(2)}</div>
+            </div>
+        </div>
+    `;
+}
+
+function renderSellPlannerLists(results) {
+    const container = document.getElementById("sellPlannerResults");
+
+    container.innerHTML = `
+        <div class="sell-planner-bucket">
+            <h3>Display Case ($10 and over)</h3>
+            <div id="sellPlannerCase"></div>
+        </div>
+
+        <div class="sell-planner-bucket">
+            <h3>Binder (under $10)</h3>
+            <div id="sellPlannerBinder"></div>
+        </div>
+
+        <div class="sell-planner-bucket">
+            <h3>Excluded</h3>
+            <div id="sellPlannerExcluded"></div>
+        </div>
+    `;
+
+    renderSellPlannerCardList(
+        "sellPlannerCase",
+        results.case
+    );
+
+    renderSellPlannerCardList(
+        "sellPlannerBinder",
+        results.binder
+    );
+
+    renderSellPlannerCardList(
+        "sellPlannerExcluded",
+        results.excluded
+    );
+}
+
+function renderSellPlannerCardList(containerId, cards) {
+    const container = document.getElementById(containerId);
+
+    if (cards.length === 0) {
+        container.textContent = "No cards in this category.";
+        return;
+    }
+
+    for (const card of cards) {
+        const item = document.createElement("div");
+        item.className = "sell-planner-card";
+
+        const productName = card.product
+            ? card.product.name
+            : `Unknown card (${card.product_id})`;
+
+        const setName = card.product?.setName || "";
+
+        const profitText = card.profitPercent === null
+            ? "Free acquisition"
+            : `${card.profitPercent.toFixed(1)}% profit`;
+
+        const profitAmount = card.profit === undefined
+            ? ""
+            : `$${card.profit.toFixed(2)}`;
+
+        item.innerHTML = `
+            <div class="sell-planner-card-info">
+                <strong>${productName}</strong>
+                <div>${setName}</div>
+                <div>Condition: ${card.condition || "Unknown"}</div>
+            </div>
+
+            <div class="sell-planner-card-values">
+                <div>Market: $${card.product?.price
+                    ? Number(card.product.price).toFixed(2)
+                    : "N/A"}</div>
+                <div>Expected sale: $${card.expectedSalePrice !== undefined
+                    ? card.expectedSalePrice.toFixed(2)
+                    : "N/A"}</div>
+                <div>Acquisition: ${card.acquisitionCost !== undefined
+                    ? `$${card.acquisitionCost.toFixed(2)}`
+                    : "N/A"}</div>
+                <div>${profitAmount} ${profitText}</div>
+                ${card.reason
+                    ? `<div class="sell-planner-exclusion">${card.reason}</div>`
+                    : ""}
+            </div>
+        `;
+
+        container.appendChild(item);
+    }
+}
+function showSellPlanner() {
+    document.getElementById("searchView").style.display = "none";
+    document.getElementById("inventoryView").style.display = "none";
+    document.getElementById("transactionView").style.display = "none";
+    document.getElementById("sellPlannerView").style.display = "block";
+
+    loadSellPlanner();
+}
+
+
 document.getElementById("search").addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
         runSearch();
@@ -1088,7 +1376,7 @@ document.getElementById("inventoryTab").addEventListener("click", loadInventory)
 
 document.getElementById("searchTab").addEventListener("click", showSearch);
 //document.getElementById("saveTransactionButton").addEventListener("click", saveTransaction);
-
+document.getElementById("sellPlannerTab").addEventListener("click", showSellPlanner);
 document.getElementById("transactionTab").addEventListener("click", showTransactions);
 document.getElementById("loadTransactionsButton").addEventListener("click", loadTransactions);
 const today=getLocalDateString();
@@ -1096,6 +1384,8 @@ const transactionDateInput = document.getElementById("transactionDate");
 document.getElementById("transactionStartDate").value  = today;
 document.getElementById("transactionEndDate").value  = today;
 transactionDateInput.value = today;
+
+document.getElementById("sellProfitThreshold").addEventListener("change", renderSellPlanner);
 
 const transactionPanel =
     document.getElementById("transactionPanel");

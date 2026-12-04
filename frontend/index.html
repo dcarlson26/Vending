@@ -524,6 +524,8 @@
     <button id="inventoryTab">
         Inventory
     </button>
+    
+    <button id="sellPlannerTab">Sell Planner</button>
 
     <button id="transactionTab">
         Transactions
@@ -629,6 +631,33 @@
     </table>
 
 </div>
+
+
+<div id="sellPlannerView" style="display:none;">
+
+    <h2>Sell Planner</h2>
+
+    <div class="sell-planner-controls">
+        <label for="sellProfitThreshold">
+            Minimum profit:
+        </label>
+
+        <select id="sellProfitThreshold">
+            <option value="10">10%</option>
+            <option value="15" selected>15%</option>
+            <option value="20">20%</option>
+            <option value="25">25%</option>
+            <option value="30">30%</option>
+        </select>
+    </div>
+
+    <div id="sellPlannerSummary"></div>
+
+    <div id="sellPlannerResults"></div>
+
+</div>
+
+
 <div id="transactionsView" style="display:none;">
 
     <h2>Transactions</h2>
