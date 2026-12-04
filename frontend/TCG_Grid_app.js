@@ -574,12 +574,7 @@ async function loadInventory() {
     renderInventory(inventory);
 }
 function showInventory() {
-    document.getElementById("transactionsView").style.display = "none";
-    document.getElementById("searchView").style.display = "none";
-    document.getElementById("inventoryView").style.display = "";
-    document.getElementById("searchTab").classList.remove("activeTab");
-    document.getElementById("transactionTab").classList.remove("activeTab");
-    document.getElementById("inventoryTab").classList.add("activeTab");
+    switchTab("inventoryView", "inventoryTab");
 }
 
 function renderInventory(inventory) {
@@ -772,15 +767,7 @@ function clearTransaction() {
 }
 
 function showSearch() {
-
-    document.getElementById("inventoryView").style.display = "none";
-    document.getElementById("searchView").style.display = "";
-    document.getElementById("transactionsView").style.display = "none";
-
-    document.getElementById("inventoryTab").classList.remove("activeTab");
-    document.getElementById("searchTab").classList.add("activeTab");
-    document.getElementById("transactionTab").classList.remove("activeTab");
-
+    switchTab("searchView", "searchTab");
 }
 
 async function loadTransactions() {
@@ -908,14 +895,7 @@ function renderTransactions(transactions) {
     renderTransactionSummary(transactions);
 }
 function showTransactions() {
-    document.getElementById("searchView").style.display = "none";
-    document.getElementById("inventoryView").style.display = "none";
-    document.getElementById("transactionsView").style.display = "block";
-
-    document.getElementById("inventoryTab").classList.remove("activeTab");
-    document.getElementById("searchTab").classList.remove("activeTab");
-    document.getElementById("transactionTab").classList.add("activeTab");
-
+    switchTab("transactionsView", "transactionTab");
 }
 function renderTransactionSummary(transactions){
     let sales = 0;
@@ -1329,7 +1309,7 @@ function renderSellPlannerCardList(containerId, cards) {
         const profitAmount = Number.isFinite(card.profit)
             ? `$${card.profit.toFixed(2)}`
             : "";
-            
+
         item.innerHTML = `
             <div class="sell-planner-card-info">
                 <strong>${productName}</strong>
@@ -1367,14 +1347,38 @@ function renderSellPlannerCardList(containerId, cards) {
     }
 }
 function showSellPlanner() {
-    document.getElementById("searchTab").style.display = "none";
-    document.getElementById("inventoryTab").style.display = "none";
-    document.getElementById("transactionTab").style.display = "none";
-    document.getElementById("sellPlannerTab").style.display = "block";
-
+    switchTab("sellPlannerView", "sellPlannerTab");
     loadSellPlanner();
 }
+function switchTab(viewId, tabId) {
+    const views = [
+        "searchView",
+        "inventoryView",
+        "transactionsView",
+        "sellPlannerView"
+    ];
 
+    const tabs = [
+        "searchTab",
+        "inventoryTab",
+        "transactionTab",
+        "sellPlannerTab"
+    ];
+
+    // Hide all views
+    for (const id of views) {
+        document.getElementById(id).style.display = "none";
+    }
+
+    // Deactivate all tabs
+    for (const id of tabs) {
+        document.getElementById(id).classList.remove("activeTab");
+    }
+
+    // Show selected view and activate selected tab
+    document.getElementById(viewId).style.display = "block";
+    document.getElementById(tabId).classList.add("activeTab");
+}
 
 document.getElementById("search").addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
