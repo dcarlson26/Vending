@@ -9,6 +9,8 @@ from backend.database import save_transaction
 from backend.database import get_cards
 from backend.database import get_inventory_values
 from backend.database import get_transactions_by_date
+from backend.database import get_public_inventory
+from backend.database import get_sell_planner_cards
 from fastapi.staticfiles import StaticFiles
 
 initialize_database()
@@ -38,12 +40,20 @@ def get_cards_endpoint():
 def inventory():
     return get_inventory_values()
 
+@app.get("/api/public_inventory")
+def public_inventory():
+    return get_public_inventory()
+
 @app.get("/api/transactions")
 def get_transactions(
     start_date: str,
     end_date: str
 ):
     return get_transactions_by_date(start_date, end_date)
+
+@app.get("/api/sell_planner")
+def sell_planner():
+    return get_sell_planner_cards()
 
 frontend_dir = Path(__file__).parent.parent / "frontend"
 

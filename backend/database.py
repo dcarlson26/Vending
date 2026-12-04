@@ -465,3 +465,57 @@ def get_public_inventory():
     conn.close()
 
     return [dict(row) for row in rows]
+
+
+def get_sell_planner_cards():
+    conn = get_connection()
+    try:
+        rows = conn.execute("""
+            SELECT
+                c.card_id,
+                c.product_id,
+                c.condition,
+
+                (
+                    SELECT ti.value
+                    FROM transaction_items ti
+                    JOIN transactions t
+                        ON t.transaction_id = ti.transaction_id
+                    WHERE ti.card_id = c.card_id
+                        AND ti.direction = 'IN'
+                    ORDER BY t.transaction_date ASC,
+                             t.transaction_id ASC
+                    LIMIT 1
+                ) AS acquisition_value,
+
+                EXISTS (
+                    SELECT 1
+                    FROM transaction_items ti
+                    WHERE ti.card_id = c.card_id
+                        AND ti.direction = 'IN'
+                ) AS has_acquisition_record
+
+            FROM cards c
+
+            WHERE c.in_stock = TRUE
+
+            ORDER BY c.product_id, c.card_id
+        """).fetchall()
+
+        return [
+            {
+                "card_id": row["card_id"],
+                "product_id": row["product_id"],
+                "condition": row["condition"],
+                "acquisition_value": (
+                    float(row["acquisition_value"])
+                    if row["acquisition_value"] is not None
+                    else None
+                ),
+                "has_acquisition_record": row["has_acquisition_record"]
+            }
+            for row in rows
+        ]
+
+    finally:
+        conn.close()
