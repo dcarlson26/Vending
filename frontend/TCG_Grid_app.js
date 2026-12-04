@@ -1252,17 +1252,15 @@ function renderSellPlannerLists(results) {
     container.innerHTML = `
         <div class="sell-planner-bucket">
             <h3>Display Case ($10 and over)</h3>
-            <div id="sellPlannerCase"></div>
+            <div id="sellPlannerCase" class="sell-planner-card-list"></div>
         </div>
-
         <div class="sell-planner-bucket">
             <h3>Binder (under $10)</h3>
-            <div id="sellPlannerBinder"></div>
+            <div id="sellPlannerBinder" class="sell-planner-card-list"></div>
         </div>
-
         <div class="sell-planner-bucket">
             <h3>Excluded</h3>
-            <div id="sellPlannerExcluded"></div>
+            <div id="sellPlannerExcluded" class="sell-planner-card-list"></div>
         </div>
     `;
 
@@ -1284,6 +1282,7 @@ function renderSellPlannerLists(results) {
 
 function renderSellPlannerCardList(containerId, cards) {
     const container = document.getElementById(containerId);
+    container.innerHTML = "";
 
     if (cards.length === 0) {
         container.textContent = "No cards in this category.";
@@ -1291,59 +1290,90 @@ function renderSellPlannerCardList(containerId, cards) {
     }
 
     for (const card of cards) {
-        const item = document.createElement("div");
-        item.className = "sell-planner-card";
+        const div = document.createElement("div");
+        div.className = "card";
 
-        const productName = card.product
-            ? card.product.name
-            : `Unknown card (${card.product_id})`;
+        // Top section: image + card information
+        const cardInfo = document.createElement("div");
+        cardInfo.className = "card-info";
 
-        const setName = card.product?.setName || "";
+        if (card.product?.image) {
+            const imageContainer = document.createElement("div");
+            imageContainer.className = "card-image-container";
 
-        const profitText = card.profitPercent === null
-            ? "Free acquisition"
-            : Number.isFinite(card.profitPercent)
-                ? `${card.profitPercent.toFixed(1)}% profit`
-                : "N/A";
+            const image = document.createElement("img");
+            image.src = card.product.image;
+            image.loading = "lazy";
+            image.alt = card.product.name || "Card image";
+            image.className = "card-image";
 
-        const profitAmount = Number.isFinite(card.profit)
+            imageContainer.appendChild(image);
+            cardInfo.appendChild(imageContainer);
+        }
+
+        const details = document.createElement("div");
+        details.className = "card-details";
+
+        const productName = card.product?.name ||
+            `Unknown card (${card.product_id})`;
+
+        const marketPrice = Number(card.product?.price);
+        const hasMarketPrice =
+            card.product?.price !== null &&
+            card.product?.price !== undefined &&
+            card.product?.price !== "" &&
+            Number.isFinite(marketPrice);
+
+        const expectedSale = Number.isFinite(card.expectedSalePrice)
+            ? `$${card.expectedSalePrice.toFixed(2)}`
+            : "N/A";
+
+        const acquisition = Number.isFinite(card.acquisitionCost)
+            ? `$${card.acquisitionCost.toFixed(2)}`
+            : "N/A";
+
+        const profit = Number.isFinite(card.profit)
             ? `$${card.profit.toFixed(2)}`
-            : "";
+            : "N/A";
 
-        item.innerHTML = `
-            <div class="sell-planner-card-info">
-                <strong>${productName}</strong>
-                <div>${setName}</div>
-                <div>Condition: ${card.condition || "Unknown"}</div>
-            </div>
+        let profitPercent = "N/A";
 
-            <div class="sell-planner-card-values">
-                <div>Market: ${
-                    card.product?.price !== null &&
-                    card.product?.price !== undefined &&
-                    card.product?.price !== "" &&
-                    Number.isFinite(Number(card.product.price))
-                        ? `$${Number(card.product.price).toFixed(2)}`
-                        : "N/A"
-                }</div>
-                <div>Expected sale: ${
-                    Number.isFinite(card.expectedSalePrice)
-                        ? `$${card.expectedSalePrice.toFixed(2)}`
-                        : "N/A"
-                }</div>
-                <div>Acquisition: ${
-                    Number.isFinite(card.acquisitionCost)
-                        ? `$${card.acquisitionCost.toFixed(2)}`
-                        : "N/A"
-                }</div>
-                <div>${profitAmount} ${profitText}</div>
-                ${card.reason
-                    ? `<div class="sell-planner-exclusion">${card.reason}</div>`
-                    : ""}
+        if (card.acquisitionCost === 0 &&
+            Number.isFinite(card.profit)) {
+            profitPercent = "Free acquisition";
+        } else if (Number.isFinite(card.profitPercent)) {
+            profitPercent = `${card.profitPercent.toFixed(1)}%`;
+        }
+
+        details.innerHTML = `
+            <div class="card-name">${productName}</div>
+            <div class="card-meta">Copy #${card.card_id}</div>
+            <div class="card-meta">
+                Market: ${hasMarketPrice
+                    ? `$${marketPrice.toFixed(2)}`
+                    : "N/A"}
             </div>
+            <div class="card-meta">
+                Expected sale: ${expectedSale}
+            </div>
+            <div class="card-meta">
+                Acquisition: ${acquisition}
+            </div>
+            <div class="card-price">
+                Profit: ${profit}
+            </div>
+            <div class="card-meta">
+                Return: ${profitPercent}
+            </div>
+            ${card.reason
+                ? `<div class="card-meta">${card.reason}</div>`
+                : ""}
         `;
 
-        container.appendChild(item);
+        cardInfo.appendChild(details);
+        div.appendChild(cardInfo);
+
+        container.appendChild(div);
     }
 }
 function showSellPlanner() {
