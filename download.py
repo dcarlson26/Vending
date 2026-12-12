@@ -1,11 +1,21 @@
+
 import requests
 import time
-from collections import defaultdict
+import os
 import argparse
+import psycopg
+
+from collections import defaultdict
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+
+
 headers = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 }
+
 parser = argparse.ArgumentParser()
+
 parser.add_argument(
     "--only-cards",
     action="store_true",
@@ -14,97 +24,189 @@ parser.add_argument(
 
 args = parser.parse_args()
 
+
 def get_extended_value(product, key_name):
     for item in product.get("extendedData", []):
         if item.get("name") == key_name:
             return item.get("value")
     return None
 
-pokemon_category = '3'
+
+def save_price_history(price_rows):
+    database_url = os.environ.get("NEON_DATABASE_URL")
+
+    if not database_url:
+        raise RuntimeError(
+            "NEON_DATABASE_URL is missing. "
+            "Add it as a GitHub Actions secret."
+        )
+
+    if not price_rows:
+        raise RuntimeError(
+            "No price history records were collected. "
+            "Refusing to save an empty snapshot."
+        )
+
+    sql = """
+        INSERT INTO price_history (
+            product_id,
+            subtype_name,
+            price_date,
+            market_price
+        )
+        VALUES (%s, %s, %s, %s)
+        ON CONFLICT (product_id, subtype_name, price_date)
+        DO UPDATE SET
+            market_price = EXCLUDED.market_price,
+            recorded_at = NOW()
+    """
+
+    with psycopg.connect(database_url) as conn:
+        with conn.cursor() as cur:
+            cur.executemany(sql, price_rows)
+
+    print(f"Saved {len(price_rows)} price history records.")
+
+
+pokemon_category = "3"
 version = str(int(time.time()))
 
-# Open the file in write mode ('w' to overwrite or 'a' to append)
-with open("frontend/data.txt", "w") as file:
-    file.write(f"#version={version}\n")
-    try:
-        r = requests.get(f"https://tcgcsv.com/tcgplayer/{pokemon_category}/groups",
-                         headers=headers)
-        r.raise_for_status()  # Will raise an exception for HTTP errors
-        all_groups = r.json().get('results', [])
-        
-        if not all_groups:
-            file.write("No groups found\n")
-        
-        for group in all_groups:
-            
-            group_id = group['groupId']
-            group_name = group['name']
-            #Perfect Order Only for testing
-            #if group_id != 24587:
-            #    continue
-            
-            #SW+SH onwards
-            if group_id < 2545 and not group_id == 1729 and not group_id == 1465: 
-                continue
-                
-            try:
-                # Fetch products for the group
-                r = requests.get(f"https://tcgcsv.com/tcgplayer/{pokemon_category}/{group_id}/products",headers=headers)
-                r.raise_for_status()
-                products = r.json().get('results', [])
-                if not products:
-                    file.write(f"No products found for group {group_id}\n")
-                
-                #for product in products:
-                #    file.write(f"{product['productId']} - {product['name']}\n")
-                # Build lookup: id -> list of name entries
-                name_lookup = defaultdict(list)
-                img_lookup = defaultdict(list)
-                rarity_lookup = {}
-                card_number_lookup = {}
-                allowed_product_ids = set()
-                for product in products:
-                    name_lookup[product['productId']].append(product['name'])  
-                    img_lookup[product['productId']].append(product['imageUrl'])
-                    if args.only_cards:
-                        #if product["name"] == "Mega Greninja ex - 122/086":print(product["extendedData"])
-                        rarity = get_extended_value(product, "Rarity")
-                        card_number = get_extended_value(product, "Number")
-                        rarity_lookup[product["productId"]] = rarity
-                        card_number_lookup[product["productId"]] = card_number
-                        if rarity is None or card_number is None:
-                            continue  #skip this product
-                    allowed_product_ids.add(product["productId"])
+now = datetime.now(timezone.utc)
 
-            except Exception as e:
-                file.write(f"Failed to fetch products for group {group_id}: {e}\n")
-            
-            try:
-                # Fetch prices for the group
-                r = requests.get(f"https://tcgcsv.com/tcgplayer/{pokemon_category}/{group_id}/prices",headers=headers)
-                r.raise_for_status()
-                prices = r.json().get('results', [])
-                if not prices:
-                    file.write(f"No prices found for group {group_id}\n")
-                
-                #for price in prices:
-                    #file.write(f"{price['productId']} - {price['subTypeName']} - {price['marketPrice']}\n")
-            
-            except Exception as e:
-                file.write(f"Failed to fetch prices for group {group_id}: {e}\n")
-            
-            for p in prices:
-               product_id = p["productId"]
-               names=name_lookup.get(product_id, 'Unknown')
-               urls=img_lookup.get(product_id, 'Unknown')
-               rarity = rarity_lookup.get(product_id)
-               card_number = card_number_lookup.get(product_id)
-               name_str = ", ".join(names)
-               imageUrl = ", ".join(urls)
-               if product_id not in allowed_product_ids:
-                    #print(f"Skipping price for excluded product: {name_str}-{product_id}")
+# Use one consistent UTC date for the entire snapshot.
+snapshot_date = now.date()
+
+# Record historical prices only on Sundays.
+record_price_history = now.weekday() == 6
+
+price_history = {}
+
+with open("frontend/data.txt", "w", encoding="utf-8") as file:
+    file.write(f"#version={version}\n")
+
+    # Fetch all groups.
+    r = requests.get(
+        f"https://tcgcsv.com/tcgplayer/{pokemon_category}/groups",
+        headers=headers,
+        timeout=60
+    )
+    r.raise_for_status()
+
+    all_groups = r.json().get("results", [])
+
+    if not all_groups:
+        raise RuntimeError("TCGCSV returned no groups.")
+
+    for group in all_groups:
+
+        group_id = group["groupId"]
+        group_name = group["name"]
+
+        # SW+SH onwards, plus the two existing exceptions.
+        if (
+            group_id < 2545
+            and group_id not in (1729, 1465)
+        ):
+            continue
+
+        print(f"Processing {group_name} ({group_id})")
+
+        # Fetch products for this group.
+        r = requests.get(
+            f"https://tcgcsv.com/tcgplayer/{pokemon_category}/{group_id}/products",
+            headers=headers,
+            timeout=60
+        )
+        r.raise_for_status()
+
+        products = r.json().get("results", [])
+
+        name_lookup = defaultdict(list)
+        img_lookup = defaultdict(list)
+        rarity_lookup = {}
+        card_number_lookup = {}
+        allowed_product_ids = set()
+
+        for product in products:
+            product_id = product["productId"]
+
+            name_lookup[product_id].append(product["name"])
+            img_lookup[product_id].append(product["imageUrl"])
+
+            if args.only_cards:
+                rarity = get_extended_value(product, "Rarity")
+                card_number = get_extended_value(product, "Number")
+
+                rarity_lookup[product_id] = rarity
+                card_number_lookup[product_id] = card_number
+
+                if rarity is None or card_number is None:
                     continue
-               file.write(f"{name_str}|{p['subTypeName']}|{p['marketPrice']}|{imageUrl}|{card_number}|{rarity}|{group_name}|{product_id}\n")
-    
-    except requests.exceptions.RequestException as e:
-        file.write(f"An error occurred: {e}\n")
+
+            allowed_product_ids.add(product_id)
+
+        # Fetch prices for this group.
+        r = requests.get(
+            f"https://tcgcsv.com/tcgplayer/{pokemon_category}/{group_id}/prices",
+            headers=headers,
+            timeout=60
+        )
+        r.raise_for_status()
+
+        prices = r.json().get("results", [])
+
+        for p in prices:
+            product_id = p["productId"]
+
+            # Skip products excluded by the card filter.
+            if product_id not in allowed_product_ids:
+                continue
+
+            names = name_lookup.get(product_id, ["Unknown"])
+            urls = img_lookup.get(product_id, ["Unknown"])
+
+            rarity = rarity_lookup.get(product_id)
+            card_number = card_number_lookup.get(product_id)
+
+            name_str = ", ".join(names)
+            image_url = ", ".join(urls)
+
+            subtype_name = p.get("subTypeName") or "Unknown"
+            market_price = p.get("marketPrice")
+
+            # Preserve the existing data.txt format.
+            file.write(
+                f"{name_str}|{subtype_name}|{market_price}|"
+                f"{image_url}|{card_number}|{rarity}|"
+                f"{group_name}|{product_id}\n"
+            )
+
+            # Collect history only when explicitly requested.
+            if record_price_history:
+                if market_price is None:
+                    continue
+
+                try:
+                    market_price = Decimal(str(market_price))
+                except (InvalidOperation, ValueError):
+                    print(
+                        f"Skipping invalid price for product {product_id}: "
+                        f"{market_price}"
+                    )
+                    continue
+
+                history_key = (product_id, subtype_name)
+
+                price_history[history_key] = (
+                    product_id,
+                    subtype_name,
+                    snapshot_date,
+                    market_price
+                )
+
+# Save history only after every group has downloaded successfully.
+if record_price_history:
+    try:
+        save_price_history(list(price_history.values()))
+    except Exception as e:
+        print(f"WARNING: Failed to save price history: {e}")
