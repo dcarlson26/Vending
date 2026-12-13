@@ -1,4 +1,4 @@
-#version=1797112794
+#version=1797170499
 Masquerain - 003/103|Reverse Holofoil|0.16|https://tcgplayer-cdn.tcgplayer.com/product/726510_200w.jpg|003/103|Common|ME06: Delta Reign|726510
 Masquerain - 003/103|Normal|0.07|https://tcgplayer-cdn.tcgplayer.com/product/726510_200w.jpg|003/103|Common|ME06: Delta Reign|726510
 Virizion|Reverse Holofoil|0.2|https://tcgplayer-cdn.tcgplayer.com/product/726511_200w.jpg|009/103|Uncommon|ME06: Delta Reign|726511
@@ -1641,7 +1641,6 @@ Larry's Komala (Energy Symbol Pattern)|Reverse Holofoil|0.21|https://tcgplayer-c
 Drampa (Energy Symbol Pattern)|Reverse Holofoil|0.28|https://tcgplayer-cdn.tcgplayer.com/product/677129_200w.jpg|176/217|Uncommon|ME: Ascended Heroes|677129
 Hop's Cramorant (Energy Symbol Pattern)|Reverse Holofoil|0.2|https://tcgplayer-cdn.tcgplayer.com/product/677130_200w.jpg|177/217|Uncommon|ME: Ascended Heroes|677130
 Terapagos (Energy Symbol Pattern)|Reverse Holofoil|0.27|https://tcgplayer-cdn.tcgplayer.com/product/677131_200w.jpg|178/217|Rare|ME: Ascended Heroes|677131
-No prices found for group 24529
 Mega Diancie ex|Holofoil|0.69|https://tcgplayer-cdn.tcgplayer.com/product/660379_200w.jpg|041/094|Double Rare|ME02: Phantasmal Flames|660379
 Mega Gengar ex|Holofoil|1.47|https://tcgplayer-cdn.tcgplayer.com/product/660380_200w.jpg|056/094|Double Rare|ME02: Phantasmal Flames|660380
 Alcremie|Normal|0.15|https://tcgplayer-cdn.tcgplayer.com/product/660384_200w.jpg|044/094|Uncommon|ME02: Phantasmal Flames|660384
@@ -16110,8 +16109,6 @@ Tapu Bulu GX|Holofoil|17.61|https://tcgplayer-cdn.tcgplayer.com/product/197845_2
 Tapu Fini GX|Holofoil|20.61|https://tcgplayer-cdn.tcgplayer.com/product/197846_200w.jpg|SV92/SV94|Shiny Holo Rare|Hidden Fates: Shiny Vault|197846
 Tapu Koko GX|Holofoil|19.25|https://tcgplayer-cdn.tcgplayer.com/product/197847_200w.jpg|SV93/SV94|Shiny Holo Rare|Hidden Fates: Shiny Vault|197847
 Tapu Lele GX|Holofoil|20.49|https://tcgplayer-cdn.tcgplayer.com/product/197848_200w.jpg|SV94/SV94|Shiny Holo Rare|Hidden Fates: Shiny Vault|197848
-No products found for group 23095
-No prices found for group 23095
 Vulpix - 1/12|Holofoil|68.79|https://tcgplayer-cdn.tcgplayer.com/product/275057_200w.jpg|001/012|Promo|McDonald's Promos 2016|275057
 Torchic - 2/12|Holofoil|6.0|https://tcgplayer-cdn.tcgplayer.com/product/275058_200w.jpg|002/012|Promo|McDonald's Promos 2016|275058
 Fennekin - 3/12|Holofoil|27.71|https://tcgplayer-cdn.tcgplayer.com/product/275059_200w.jpg|003/012|Promo|McDonald's Promos 2016|275059
@@ -16181,7 +16178,6 @@ Stunfisk|Holofoil|5.78|https://tcgplayer-cdn.tcgplayer.com/product/89583_200w.jp
 Teddiursa|Holofoil|6.12|https://tcgplayer-cdn.tcgplayer.com/product/89862_200w.jpg|RC15/RC25|Common|Legendary Treasures: Radiant Collection|89862
 Torchic|Holofoil|10.29|https://tcgplayer-cdn.tcgplayer.com/product/89964_200w.jpg|RC5/RC25|Common|Legendary Treasures: Radiant Collection|89964
 Ursaring|Holofoil|9.56|https://tcgplayer-cdn.tcgplayer.com/product/90257_200w.jpg|RC16/RC25|Common|Legendary Treasures: Radiant Collection|90257
-No prices found for group 24493
 Bulbasaur|Normal|5.95|https://tcgplayer-cdn.tcgplayer.com/product/231307_200w.jpg|044/102|Promo|First Partner Pack|231307
 Charmander|Normal|3.77|https://tcgplayer-cdn.tcgplayer.com/product/231451_200w.jpg|046/102|Promo|First Partner Pack|231451
 Chespin|Normal|1.84|https://tcgplayer-cdn.tcgplayer.com/product/231452_200w.jpg|XY01|Promo|First Partner Pack|231452
