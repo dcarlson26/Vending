@@ -8,7 +8,7 @@ import psycopg
 from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
-
+from zoneinfo import ZoneInfo
 
 headers = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -71,7 +71,7 @@ def save_price_history(price_rows):
 pokemon_category = "3"
 version = str(int(time.time()))
 
-now = datetime.now(timezone.utc)
+now = datetime.now(ZoneInfo("America/Chicago"))
 
 # Use one consistent UTC date for the entire snapshot.
 snapshot_date = now.date()
@@ -80,6 +80,9 @@ snapshot_date = now.date()
 record_price_history = now.weekday() == 6
 
 price_history = {}
+
+print(f"Local date/time: {now}")
+print(f"Recording price history: {record_price_history}")
 
 with open("frontend/data.txt", "w", encoding="utf-8") as file:
     file.write(f"#version={version}\n")
