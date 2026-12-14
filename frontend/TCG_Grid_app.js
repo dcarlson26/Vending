@@ -1351,7 +1351,6 @@ function renderSellPlannerCardList(containerId, cards) {
 
         details.innerHTML = `
             <div class="card-name">${productName}</div>
-            <div class="card-meta">Copy #${card.card_id}</div>
             <div class="card-meta">
                 Market: ${hasMarketPrice
                     ? `$${marketPrice.toFixed(2)}`
