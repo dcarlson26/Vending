@@ -1,5 +1,4 @@
 name: Update Pokemon Data
-
 on:
   workflow_dispatch:
 
@@ -26,6 +25,8 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Update data.txt
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
         run: python download.py --only-cards
 
       - name: Commit updated data
