@@ -519,3 +519,29 @@ def get_sell_planner_cards():
 
     finally:
         conn.close()
+
+        
+def get_card_price_history(product_id, subtype_name):
+    conn = get_connection()
+
+    try:
+        rows = conn.execute("""
+            SELECT
+                price_date,
+                market_price
+            FROM price_history
+            WHERE product_id = %s
+              AND subtype_name = %s
+            ORDER BY price_date ASC
+        """, (product_id, subtype_name)).fetchall()
+
+        return [
+            {
+                "price_date": row["price_date"].isoformat(),
+                "market_price": float(row["market_price"])
+            }
+            for row in rows
+        ]
+
+    finally:
+        conn.close()

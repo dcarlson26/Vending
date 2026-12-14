@@ -11,6 +11,7 @@ from backend.database import get_inventory_values
 from backend.database import get_transactions_by_date
 from backend.database import get_public_inventory
 from backend.database import get_sell_planner_cards
+from backend.database import get_card_price_history
 from fastapi.staticfiles import StaticFiles
 
 initialize_database()
@@ -54,6 +55,14 @@ def get_transactions(
 @app.get("/api/sell_planner")
 def sell_planner():
     return get_sell_planner_cards()
+
+
+@app.get("/api/price_history")
+def price_history(
+    product_id: int,
+    subtype_name: str
+):
+    return get_card_price_history(product_id, subtype_name)
 
 frontend_dir = Path(__file__).parent.parent / "frontend"
 
