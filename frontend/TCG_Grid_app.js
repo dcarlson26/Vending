@@ -1376,6 +1376,11 @@ function renderSellPlannerCardList(containerId, cards) {
         cardInfo.appendChild(details);
         div.appendChild(cardInfo);
 
+        // Open price history when the card is clicked.
+        div.addEventListener("click", function() {
+            showPriceHistory(card);
+        });
+
         container.appendChild(div);
     }
 }
@@ -1383,6 +1388,295 @@ function showSellPlanner() {
     switchTab("sellPlannerView", "sellPlannerTab");
     loadSellPlanner();
 }
+//price history
+function closePriceHistory() {
+    const overlay = document.getElementById("priceHistoryOverlay");
+
+    if (overlay) {
+        overlay.remove();
+    }
+}
+
+async function showPriceHistory(card) {
+    closePriceHistory();
+
+    const product = card.product;
+    const productId = card.product_id;
+    const subtypeName = product?.subtype;
+
+    if (!subtypeName) {
+        alert("Unable to determine this card's subtype.");
+        return;
+    }
+
+    // Create popup
+    const overlay = document.createElement("div");
+    overlay.id = "priceHistoryOverlay";
+    overlay.className = "price-history-overlay";
+
+    overlay.innerHTML = `
+        <div class="price-history-modal">
+            <div class="price-history-header">
+                <div>
+                    <h3 class="price-history-title"></h3>
+                    <div class="card-meta"></div>
+                </div>
+
+                <button
+                    class="price-history-close"
+                    aria-label="Close"
+                    onclick="closePriceHistory()"
+                >&times;</button>
+            </div>
+
+            <div id="priceHistoryContent">
+                <div class="price-history-message">
+                    Loading price history...
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Close when clicking outside the popup
+    overlay.addEventListener("click", function(event) {
+        if (event.target === overlay) {
+            closePriceHistory();
+        }
+    });
+
+    document.body.appendChild(overlay);
+
+    const modal = overlay.querySelector(".price-history-modal");
+
+    modal.querySelector(".price-history-title").textContent =
+        product?.name || "Unknown card";
+
+    modal.querySelector(".card-meta").textContent =
+        subtypeName;
+
+    try {
+        const params = new URLSearchParams({
+            product_id: productId,
+            subtype_name: subtypeName
+        });
+
+        const response = await fetch(
+            `/api/price_history?${params.toString()}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to retrieve price history.");
+        }
+
+        const history = await response.json();
+
+        // Ignore results if the popup was closed while loading.
+        if (!document.getElementById("priceHistoryOverlay")) {
+            return;
+        }
+
+        const content = document.getElementById("priceHistoryContent");
+
+        if (!history || history.length === 0) {
+            content.innerHTML = `
+                <div class="price-history-message">
+                    No historical prices have been recorded yet.
+                </div>
+            `;
+            return;
+        }
+
+        renderPriceHistory(content, history);
+
+    } catch (error) {
+        console.error("Price history error:", error);
+
+        const content = document.getElementById("priceHistoryContent");
+
+        if (content) {
+            content.innerHTML = `
+                <div class="price-history-message">
+                    Unable to load price history.
+                </div>
+            `;
+        }
+    }
+}
+
+
+function renderPriceHistory(container, history) {
+    const prices = history.map(row => ({
+        date: row.price_date,
+        price: Number(row.market_price)
+    })).filter(row =>
+        Number.isFinite(row.price)
+    );
+
+    if (prices.length === 0) {
+        container.textContent = "No valid price records available.";
+        return;
+    }
+
+    const values = prices.map(row => row.price);
+
+    const current = values[values.length - 1];
+    const first = values[0];
+    const highest = Math.max(...values);
+    const lowest = Math.min(...values);
+
+    const change = first === 0
+        ? null
+        : ((current - first) / first) * 100;
+
+    const changeText = change === null
+        ? "N/A"
+        : `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`;
+
+    const formatPrice = value =>
+        "$" + value.toFixed(2);
+
+    // SVG graph dimensions
+    const width = 560;
+    const height = 260;
+    const left = 55;
+    const right = 20;
+    const top = 20;
+    const bottom = 45;
+
+    const graphWidth = width - left - right;
+    const graphHeight = height - top - bottom;
+
+    let minPrice = Math.min(...values);
+    let maxPrice = Math.max(...values);
+
+    // Give the graph some vertical breathing room.
+    const padding = maxPrice === minPrice
+        ? Math.max(1, maxPrice * 0.1)
+        : (maxPrice - minPrice) * 0.15;
+
+    minPrice = Math.max(0, minPrice - padding);
+    maxPrice += padding;
+
+    const points = prices.map((row, index) => {
+        const x = prices.length === 1
+            ? left + graphWidth / 2
+            : left + (index / (prices.length - 1)) * graphWidth;
+
+        const y = top + graphHeight -
+            ((row.price - minPrice) / (maxPrice - minPrice)) *
+            graphHeight;
+
+        return { x, y, row };
+    });
+
+    const linePoints = points
+        .map(point => `${point.x},${point.y}`)
+        .join(" ");
+
+    const yLabels = [0, 1, 2, 3, 4].map(i => {
+        const value = maxPrice -
+            (i / 4) * (maxPrice - minPrice);
+
+        const y = top + (i / 4) * graphHeight;
+
+        return `
+            <line
+                x1="${left}"
+                y1="${y}"
+                x2="${width - right}"
+                y2="${y}"
+                stroke="#ddd"
+                stroke-dasharray="3 3"
+            />
+            <text
+                x="${left - 8}"
+                y="${y + 4}"
+                text-anchor="end"
+                font-size="11"
+                fill="#666"
+            >$${value.toFixed(0)}</text>
+        `;
+    }).join("");
+
+    const xLabels = [
+        points[0],
+        points[points.length - 1]
+    ].filter((point, index, array) =>
+        index === 0 || point !== array[0]
+    ).map(point => `
+        <text
+            x="${point.x}"
+            y="${height - 12}"
+            text-anchor="middle"
+            font-size="11"
+            fill="#666"
+        >${point.row.date}</text>
+    `).join("");
+
+    const circles = points.map(point => `
+        <circle
+            cx="${point.x}"
+            cy="${point.y}"
+            r="4"
+            fill="#2563eb"
+        >
+            <title>${point.row.date}: ${formatPrice(point.row.price)}</title>
+        </circle>
+    `).join("");
+
+    container.innerHTML = `
+        <div class="price-history-stats">
+            <div class="price-history-stat">
+                <strong>Latest price</strong>
+                <span>${formatPrice(current)}</span>
+            </div>
+
+            <div class="price-history-stat">
+                <strong>Change since first record</strong>
+                <span>${changeText}</span>
+            </div>
+
+            <div class="price-history-stat">
+                <strong>Highest price</strong>
+                <span>${formatPrice(highest)}</span>
+            </div>
+
+            <div class="price-history-stat">
+                <strong>Lowest price</strong>
+                <span>${formatPrice(lowest)}</span>
+            </div>
+        </div>
+
+        <div class="price-history-chart">
+            <svg
+                viewBox="0 0 ${width} ${height}"
+                xmlns="http://www.w3.org/2000/svg"
+            >
+                ${yLabels}
+
+                <polyline
+                    points="${linePoints}"
+                    fill="none"
+                    stroke="#2563eb"
+                    stroke-width="3"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                />
+
+                ${circles}
+                ${xLabels}
+            </svg>
+        </div>
+
+        <div class="price-history-hint">
+            ${prices.length} weekly price records
+            · ${prices[0].date} to ${prices[prices.length - 1].date}
+        </div>
+    `;
+}
+
+
+
 function switchTab(viewId, tabId) {
     const views = [
         "searchView",
