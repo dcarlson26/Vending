@@ -1344,7 +1344,7 @@ function renderSellPlannerCardList(containerId, cards) {
 
         if (card.acquisitionCost === 0 &&
             Number.isFinite(card.profit)) {
-            profitPercent = "Free acquisition";
+            profitPercent = "Free";
         } else if (Number.isFinite(card.profitPercent)) {
             profitPercent = `${card.profitPercent.toFixed(1)}%`;
         }
