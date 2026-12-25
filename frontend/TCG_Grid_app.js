@@ -1486,7 +1486,11 @@ async function showPriceHistory(card) {
             return;
         }
 
-        renderPriceHistory(content, history);
+        renderPriceHistory(
+            content,
+            history,
+            card.acquisition_date
+        );
 
     } catch (error) {
         console.error("Price history error:", error);
@@ -1504,7 +1508,8 @@ async function showPriceHistory(card) {
 }
 
 
-function renderPriceHistory(container, history) {
+
+function renderPriceHistory(container, history, acquisitionDate) {
     const prices = history.map(row => ({
         date: row.price_date,
         price: Number(row.market_price)
@@ -1535,11 +1540,18 @@ function renderPriceHistory(container, history) {
     const formatPrice = value =>
         "$" + value.toFixed(2);
 
-    // SVG graph dimensions
+    // Format dates as M/D/YY.
+    const formatDate = dateString => {
+        const d = new Date(dateString + "T00:00:00");
+
+        return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(-2)}`;
+    };
+
+    // SVG graph dimensions.
     const width = 560;
     const height = 260;
-    const left = 55;
-    const right = 20;
+    const left = 65;
+    const right = 55;
     const top = 20;
     const bottom = 45;
 
@@ -1551,11 +1563,25 @@ function renderPriceHistory(container, history) {
 
     // Give the graph some vertical breathing room.
     const padding = maxPrice === minPrice
-        ? Math.max(1, maxPrice * 0.1)
+        ? Math.max(0.01, maxPrice * 0.1)
         : (maxPrice - minPrice) * 0.15;
 
     minPrice = Math.max(0, minPrice - padding);
     maxPrice += padding;
+
+    // Determine Y-axis decimal precision from the tick interval.
+    const tickInterval = (maxPrice - minPrice) / 4;
+
+    const decimalPlaces = Math.min(
+        4,
+        Math.max(
+            0,
+            -Math.floor(Math.log10(tickInterval))
+        )
+    );
+
+    const formatAxisPrice = value =>
+        "$" + value.toFixed(decimalPlaces);
 
     const points = prices.map((row, index) => {
         const x = prices.length === 1
@@ -1573,6 +1599,7 @@ function renderPriceHistory(container, history) {
         .map(point => `${point.x},${point.y}`)
         .join(" ");
 
+    // Y-axis labels and gridlines.
     const yLabels = [0, 1, 2, 3, 4].map(i => {
         const value = maxPrice -
             (i / 4) * (maxPrice - minPrice);
@@ -1594,24 +1621,40 @@ function renderPriceHistory(container, history) {
                 text-anchor="end"
                 font-size="11"
                 fill="#666"
-            >$${value.toFixed(0)}</text>
+            >${formatAxisPrice(value)}</text>
         `;
     }).join("");
 
-    const xLabels = [
-        points[0],
-        points[points.length - 1]
-    ].filter((point, index, array) =>
-        index === 0 || point !== array[0]
-    ).map(point => `
-        <text
-            x="${point.x}"
-            y="${height - 12}"
-            text-anchor="middle"
-            font-size="11"
-            fill="#666"
-        >${point.row.date}</text>
-    `).join("");
+    // X-axis labels.
+    // Anchor the first label left and the last label right
+    // to prevent either from being cut off.
+    const xLabels = points.length === 1
+        ? `
+            <text
+                x="${points[0].x}"
+                y="${height - 12}"
+                text-anchor="middle"
+                font-size="11"
+                fill="#666"
+            >${formatDate(points[0].row.date)}</text>
+        `
+        : `
+            <text
+                x="${points[0].x}"
+                y="${height - 12}"
+                text-anchor="start"
+                font-size="11"
+                fill="#666"
+            >${formatDate(points[0].row.date)}</text>
+
+            <text
+                x="${points[points.length - 1].x}"
+                y="${height - 12}"
+                text-anchor="end"
+                font-size="11"
+                fill="#666"
+            >${formatDate(points[points.length - 1].row.date)}</text>
+        `;
 
     const circles = points.map(point => `
         <circle
@@ -1620,9 +1663,13 @@ function renderPriceHistory(container, history) {
             r="4"
             fill="#2563eb"
         >
-            <title>${point.row.date}: ${formatPrice(point.row.price)}</title>
+            <title>${formatDate(point.row.date)}: ${formatPrice(point.row.price)}</title>
         </circle>
     `).join("");
+
+    const acquisitionText = acquisitionDate
+        ? `Acquired: ${formatDate(acquisitionDate)}`
+        : "Acquisition date unavailable";
 
     container.innerHTML = `
         <div class="price-history-stats">
@@ -1669,8 +1716,10 @@ function renderPriceHistory(container, history) {
         </div>
 
         <div class="price-history-hint">
+            ${acquisitionText}
+            <br>
             ${prices.length} weekly price records
-            · ${prices[0].date} to ${prices[prices.length - 1].date}
+            · ${formatDate(prices[0].date)} to ${formatDate(prices[prices.length - 1].date)}
         </div>
     `;
 }
