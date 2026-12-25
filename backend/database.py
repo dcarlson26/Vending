@@ -467,6 +467,7 @@ def get_public_inventory():
     return [dict(row) for row in rows]
 
 
+
 def get_sell_planner_cards():
     conn = get_connection()
     try:
@@ -487,6 +488,18 @@ def get_sell_planner_cards():
                              t.transaction_id ASC
                     LIMIT 1
                 ) AS acquisition_value,
+
+                (
+                    SELECT t.transaction_date
+                    FROM transaction_items ti
+                    JOIN transactions t
+                        ON t.transaction_id = ti.transaction_id
+                    WHERE ti.card_id = c.card_id
+                        AND ti.direction = 'IN'
+                    ORDER BY t.transaction_date ASC,
+                             t.transaction_id ASC
+                    LIMIT 1
+                ) AS acquisition_date,
 
                 EXISTS (
                     SELECT 1
@@ -510,6 +523,11 @@ def get_sell_planner_cards():
                 "acquisition_value": (
                     float(row["acquisition_value"])
                     if row["acquisition_value"] is not None
+                    else None
+                ),
+                "acquisition_date": (
+                    row["acquisition_date"].isoformat()
+                    if row["acquisition_date"] is not None
                     else None
                 ),
                 "has_acquisition_record": row["has_acquisition_record"]
