@@ -526,7 +526,7 @@ def get_sell_planner_cards():
                     else None
                 ),
                 "acquisition_date": (
-                    row["acquisition_date"].isoformat()
+                    str(row["acquisition_date"])
                     if row["acquisition_date"] is not None
                     else None
                 ),
