@@ -116,6 +116,116 @@
             padding: 8px 0;
         }
 
+        /* Sell Planner top section: summary + search */
+
+        .sell-planner-top-layout {
+            display: grid;
+            grid-template-columns: minmax(220px, 330px) minmax(0, 1fr);
+            gap: 20px;
+            width: 100%;
+            align-items: stretch;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+        }
+
+        .sell-planner-summary-panel {
+            min-width: 0;
+        }
+
+        .sell-planner-summary-panel .sell-planner-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sell-planner-search-panel {
+            min-width: 0;
+            min-height: 265px;
+            padding: 12px;
+            border: 1px solid #555;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .sell-planner-search-panel h3 {
+            margin: 0 0 12px;
+        }
+
+        .sell-planner-search-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .sell-planner-search-controls input {
+            flex: 1;
+            min-width: 0;
+            padding: 9px;
+            box-sizing: border-box;
+        }
+
+        .sell-planner-search-controls button {
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        .sell-planner-search-message {
+            padding: 20px 10px;
+            color: #999;
+            text-align: center;
+        }
+
+        .sell-planner-search-count {
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .sell-planner-search-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .sell-planner-search-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .sell-planner-search-table th,
+        .sell-planner-search-table td {
+            padding: 9px 10px;
+            text-align: left;
+            border-bottom: 1px solid #555;
+            white-space: nowrap;
+        }
+
+        .sell-planner-search-table th {
+            font-weight: bold;
+        }
+
+        .sell-planner-search-table td:first-child {
+            white-space: normal;
+            min-width: 140px;
+        }
+
+        .sell-planner-status-eligible {
+            color: #4caf50;
+        }
+
+        .sell-planner-status-excluded {
+            color: #e57373;
+        }
+
+        /* Stack the summary and search area on narrow screens */
+
+        @media (max-width: 700px) {
+            .sell-planner-top-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+
         /* Price history popup */
         .price-history-overlay {
             position: fixed;

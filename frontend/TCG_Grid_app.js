@@ -9,6 +9,7 @@ let inventorySortColumn = null;
 let inventorySortDirection = "asc";
 let currentInventory = [];
 let sellPlannerCards = [];
+let sellPlannerSearchTerm = "";
 
 async function loadData() {
     //update to data_local.txt later
@@ -1198,6 +1199,7 @@ function renderSellPlanner() {
     renderSellPlannerLists(results);
 }
 
+
 function renderSellPlannerSummary(results) {
     const summary = document.getElementById("sellPlannerSummary");
 
@@ -1216,35 +1218,221 @@ function renderSellPlannerSummary(results) {
     );
 
     summary.innerHTML = `
-        <div class="sell-planner-summary">
-            <div>
-                <strong>Eligible cards</strong>
-                <div>${allEligible.length}</div>
-                <small>${uniqueProducts.size} unique products</small>
+        <div class="sell-planner-top-layout">
+
+            <div class="sell-planner-summary-panel">
+                <div class="sell-planner-summary">
+                    <div>
+                        <strong>Eligible cards</strong>
+                        <div>${allEligible.length}</div>
+                        <small>${uniqueProducts.size} unique products</small>
+                    </div>
+
+                    <div>
+                        <strong>Display case ($10+)</strong>
+                        <div>${results.case.length}</div>
+                    </div>
+
+                    <div>
+                        <strong>Binder (under $10)</strong>
+                        <div>${results.binder.length}</div>
+                    </div>
+
+                    <div>
+                        <strong>Excluded</strong>
+                        <div>${results.excluded.length}</div>
+                    </div>
+
+                    <div>
+                        <strong>Potential profit</strong>
+                        <div>$${totalProfit.toFixed(2)}</div>
+                    </div>
+                </div>
             </div>
 
-            <div>
-                <strong>Display case ($10+)</strong>
-                <div>${results.case.length}</div>
+            <div class="sell-planner-search-panel">
+                <h3>Search cards</h3>
+
+                <div class="sell-planner-search-controls">
+                    <input
+                        type="text"
+                        id="sellPlannerSearch"
+                        placeholder="Search any card by name..."
+                        value="${escapeSellPlannerHTML(sellPlannerSearchTerm)}"
+                    >
+
+                    <button
+                        type="button"
+                        id="sellPlannerSearchClear"
+                    >Clear</button>
+                </div>
+
+                <div
+                    id="sellPlannerSearchResults"
+                    class="sell-planner-search-results"
+                >
+                    <div class="sell-planner-search-message">
+                        Search for a card to see all matching copies.
+                    </div>
+                </div>
             </div>
 
-            <div>
-                <strong>Binder (under $10)</strong>
-                <div>${results.binder.length}</div>
-            </div>
+        </div>
+    `;
 
-            <div>
-                <strong>Excluded</strong>
-                <div>${results.excluded.length}</div>
-            </div>
+    const searchInput = document.getElementById("sellPlannerSearch");
+    const clearButton = document.getElementById("sellPlannerSearchClear");
 
-            <div>
-                <strong>Potential profit</strong>
-                <div>$${totalProfit.toFixed(2)}</div>
+    searchInput.addEventListener("input", function() {
+        sellPlannerSearchTerm = this.value;
+        renderSellPlannerSearchTable(results);
+    });
+
+    clearButton.addEventListener("click", function() {
+        sellPlannerSearchTerm = "";
+        searchInput.value = "";
+        renderSellPlannerSearchTable(results);
+        searchInput.focus();
+    });
+
+    // Restore existing search results if the summary is redrawn.
+    renderSellPlannerSearchTable(results);
+}
+
+function escapeSellPlannerHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+
+function renderSellPlannerSearchTable(results) {
+    const container = document.getElementById(
+        "sellPlannerSearchResults"
+    );
+
+    if (!container) return;
+
+    const searchTerm = sellPlannerSearchTerm.trim().toLowerCase();
+
+    if (!searchTerm) {
+        container.innerHTML = `
+            <div class="sell-planner-search-message">
+                Search for a card to see all matching copies.
             </div>
+        `;
+        return;
+    }
+
+    // Include every copy, including excluded cards.
+    const allCards = [
+        ...results.case,
+        ...results.binder,
+        ...results.excluded
+    ];
+
+    const matchingCards = allCards.filter(card => {
+        const name = card.product?.name || "";
+        return name.toLowerCase().includes(searchTerm);
+    });
+
+    if (matchingCards.length === 0) {
+        container.innerHTML = `
+            <div class="sell-planner-search-message">
+                No matching cards found.
+            </div>
+        `;
+        return;
+    }
+
+    const formatMoney = value => {
+        if (value === null || value === undefined ||
+            !Number.isFinite(Number(value))) {
+            return "—";
+        }
+
+        return "$" + Number(value).toFixed(2);
+    };
+
+    const formatPercent = value => {
+        if (value === null || value === undefined ||
+            !Number.isFinite(Number(value))) {
+            return "N/A";
+        }
+
+        return Number(value).toFixed(1) + "%";
+    };
+
+    const rows = matchingCards.map(card => {
+        const name = escapeSellPlannerHTML(
+            card.product?.name || "Unknown card"
+        );
+
+        const acquisition = formatMoney(card.acquisitionCost);
+        const sale = formatMoney(card.expectedSalePrice);
+        const profit = formatMoney(card.profit);
+        const profitPercent = formatPercent(card.profitPercent);
+
+        const eligible =
+            card.eligible === true;
+
+        const status = eligible
+            ? "Sellable"
+            : "Excluded";
+
+        const reason = !eligible && card.reason
+            ? ` — ${escapeSellPlannerHTML(card.reason)}`
+            : "";
+
+        return `
+            <tr>
+                <td>${name}</td>
+                <td>${acquisition}</td>
+                <td>${sale}</td>
+                <td>${profit}</td>
+                <td>${profitPercent}</td>
+                <td>
+                    <span class="${eligible
+                        ? "sell-planner-status-eligible"
+                        : "sell-planner-status-excluded"
+                    }">
+                        ${status}${reason}
+                    </span>
+                </td>
+            </tr>
+        `;
+    }).join("");
+
+    container.innerHTML = `
+        <div class="sell-planner-search-count">
+            ${matchingCards.length} matching copies
+        </div>
+
+        <div class="sell-planner-search-table-wrapper">
+            <table class="sell-planner-search-table">
+                <thead>
+                    <tr>
+                        <th>Card</th>
+                        <th>Acquisition</th>
+                        <th>Expected sale</th>
+                        <th>Profit</th>
+                        <th>Profit %</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${rows}
+                </tbody>
+            </table>
         </div>
     `;
 }
+
 
 function renderSellPlannerLists(results) {
     const container = document.getElementById("sellPlannerResults");
