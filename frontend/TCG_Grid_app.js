@@ -1341,6 +1341,7 @@ function escapeSellPlannerHTML(value) {
 }
 
 
+
 function renderSellPlannerSearchTable(results) {
     const container = document.getElementById(
         "sellPlannerSearchResults"
@@ -1348,7 +1349,7 @@ function renderSellPlannerSearchTable(results) {
 
     if (!container) return;
 
-    const searchTerm = sellPlannerSearchTerm.trim().toLowerCase();
+    const searchTerm = sellPlannerSearchTerm.trim();
 
     if (!searchTerm) {
         container.innerHTML = `
@@ -1359,6 +1360,9 @@ function renderSellPlannerSearchTable(results) {
         return;
     }
 
+    // Use the same token-based matching as the main search.
+    const tokens = normalize(searchTerm).split(/\s+/);
+
     // Include every copy, including excluded cards.
     const allCards = [
         ...results.case,
@@ -1368,7 +1372,11 @@ function renderSellPlannerSearchTable(results) {
 
     const matchingCards = allCards.filter(card => {
         const name = card.product?.name || "";
-        return name.toLowerCase().includes(searchTerm);
+        const setName = card.product?.setName || "";
+
+        const searchable = normalize(name + " " + setName);
+
+        return tokens.every(token => searchable.includes(token));
     });
 
     if (matchingCards.length === 0) {
@@ -1403,13 +1411,16 @@ function renderSellPlannerSearchTable(results) {
             card.product?.name || "Unknown card"
         );
 
+        const setName = escapeSellPlannerHTML(
+            card.product?.setName || "Unknown set"
+        );
+
         const acquisition = formatMoney(card.acquisitionCost);
         const sale = formatMoney(card.expectedSalePrice);
         const profit = formatMoney(card.profit);
         const profitPercent = formatPercent(card.profitPercent);
 
-        const eligible =
-            card.eligible === true;
+        const eligible = card.eligible === true;
 
         const status = eligible
             ? "Sellable"
@@ -1422,6 +1433,7 @@ function renderSellPlannerSearchTable(results) {
         return `
             <tr>
                 <td>${name}</td>
+                <td>${setName}</td>
                 <td>${acquisition}</td>
                 <td>${sale}</td>
                 <td>${profit}</td>
@@ -1448,6 +1460,7 @@ function renderSellPlannerSearchTable(results) {
                 <thead>
                     <tr>
                         <th>Card</th>
+                        <th>Set</th>
                         <th>Acquisition</th>
                         <th>Expected sale</th>
                         <th>Profit</th>
@@ -1463,6 +1476,7 @@ function renderSellPlannerSearchTable(results) {
         </div>
     `;
 }
+
 
 
 function renderSellPlannerLists(results) {
