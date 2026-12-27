@@ -367,6 +367,7 @@ function normalize(text) {
 }
 
 
+
 function runSearch() {
     const input = document.getElementById("search");
     const value = input.value.toLowerCase();
@@ -382,10 +383,28 @@ function runSearch() {
 
         return tokens.every(token => searchable.includes(token));
     });
-    filtered.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+
+    // Build a set of product IDs currently in inventory.
+    const inventoryProductIds = new Set(
+        (currentInventory || []).map(item => Number(item.product_id))
+    );
+
+    // Inventory cards first, then highest market price within each group.
+    filtered.sort((a, b) => {
+        const aInStock = inventoryProductIds.has(Number(a.product_id));
+        const bInStock = inventoryProductIds.has(Number(b.product_id));
+
+        if (aInStock !== bInStock) {
+            return aInStock ? -1 : 1;
+        }
+
+        return Number(b.price) - Number(a.price);
+    });
+
     currentSearchResults = filtered;
     renderSearch(currentSearchResults);
 }
+
 
 function renderTransactionCardList(cards,containerId,direction){
     const container = document.getElementById(containerId);
@@ -552,6 +571,18 @@ async function saveTransaction() {
         if (response.ok) {
             status.textContent = "✓ Transaction saved";
             clearTransaction();
+
+            try {
+                const inventoryResponse = await fetch("/api/inventory");
+
+                if (!inventoryResponse.ok) {
+                    throw new Error("Failed to refresh inventory");
+                }
+
+                currentInventory = await inventoryResponse.json();
+            } catch (error) {
+                console.error("Inventory refresh error:", error);
+            }
         }
         else {
             status.textContent = "✕ Failed to save transaction.";
@@ -1996,7 +2027,20 @@ endDateInput.addEventListener("change", () => {
 //document.getElementById("clearBtn").addEventListener("click", clearAll);
 
 // init
-window.onload = function () {
+window.onload = async function () {
     updateTransactionUI();
-    loadData();
-}
+
+    await loadData();
+
+    try {
+        const inventoryResponse = await fetch("/api/inventory");
+
+        if (!inventoryResponse.ok) {
+            throw new Error("Failed to load inventory");
+        }
+
+        currentInventory = await inventoryResponse.json();
+    } catch (error) {
+        console.error("Initial inventory load error:", error);
+    }
+};
