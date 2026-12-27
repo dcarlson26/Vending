@@ -257,8 +257,7 @@ def save_transaction(transaction):
                 else:
 
                     # Card wasn't in tracked inventory.
-                    # Create a historical card record, but don't
-                    # add it to current inventory.
+                    # Create a historical card record with $0 acquisition cost.
 
                     card_id = create_card(
                         item.product_id,
@@ -267,20 +266,21 @@ def save_transaction(transaction):
                         conn
                     )
 
+                    # Record the acquisition at $0.
+                    add_transaction_item(
+                        transaction_id,
+                        card_id,
+                        item.product_id,
+                        Direction.IN,
+                        0,
+                        item.market_value,
+                        conn
+                    )
+
                     mark_card_out_of_stock(
                         card_id,
                         conn
                     )
-
-            add_transaction_item(
-                transaction_id,
-                card_id,
-                item.product_id,
-                item.direction,
-                item.value,
-                item.market_value,
-                conn
-            )
         
         conn.commit()
 
