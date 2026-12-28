@@ -206,6 +206,7 @@ def add_transaction_item(
         conn.commit()
         conn.close()
 
+
 def save_transaction(transaction):
     conn = get_connection()
     from datetime import date
@@ -216,11 +217,13 @@ def save_transaction(transaction):
             status_code=400,
             detail="Transaction must contain at least one card."
         )
+
     if transaction.transaction_date is None:
         transaction.transaction_date = date.today().isoformat()
+
     try:
         conn.execute("BEGIN")
-        # create transaction
+
         transaction_id = create_transaction(
             transaction.transaction_type,
             transaction.transaction_date,
@@ -229,11 +232,11 @@ def save_transaction(transaction):
             transaction.notes,
             conn
         )
+
         for item in transaction.items:
 
             if item.direction == Direction.IN:
 
-                # New inventory
                 card_id = create_card(
                     item.product_id,
                     item.condition,
@@ -243,7 +246,6 @@ def save_transaction(transaction):
 
             else:
 
-                # Consume existing inventory using FIFO
                 card_id = get_oldest_in_stock_card(
                     item.product_id,
                     conn
@@ -254,8 +256,8 @@ def save_transaction(transaction):
                         card_id,
                         conn
                     )
-                else:
 
+                else:
                     # Card wasn't in tracked inventory.
                     # Create a historical card record with $0 acquisition cost.
 
@@ -281,7 +283,18 @@ def save_transaction(transaction):
                         card_id,
                         conn
                     )
-        
+
+            # Record the actual transaction item.
+            add_transaction_item(
+                transaction_id,
+                card_id,
+                item.product_id,
+                item.direction,
+                item.value,
+                item.market_value,
+                conn
+            )
+
         conn.commit()
 
     except Exception:
@@ -290,6 +303,7 @@ def save_transaction(transaction):
 
     finally:
         conn.close()
+
 
 def get_cards():
     conn = get_connection()
