@@ -10,6 +10,8 @@ let inventorySortDirection = "asc";
 let currentInventory = [];
 let sellPlannerCards = [];
 let sellPlannerSearchTerm = "";
+let buyPercentage = 70;
+let tradePercentage = 80;
 
 async function loadData() {
     //update to data_local.txt later
@@ -234,8 +236,8 @@ function updateTransactionTotals() {
         outgoingTotal += card.product.price * card.qty;
         cashOutgoingVal += card.value * card.qty;
     }
-    let tradeValue=(incomingTotal*0.8);
-    let buyValue=(incomingTotal*0.7);
+    let tradeValue = incomingTotal * (tradePercentage / 100);
+    let buyValue = incomingTotal * (buyPercentage / 100);
     let incomingValue=0;
     if (transactionType === "BUY") { 
         incomingValue=buyValue;
@@ -506,11 +508,11 @@ function getDefaultCardValue(card, transactionType, direction) {
     // don't round anything here - let the UI handle that part
     // we want the precision for card data
     if (direction === "IN" && transactionType === "BUY") {
-        return marketValue * 0.7;
+        return marketValue * (buyPercentage / 100);
     }
 
     if (direction === "IN" && transactionType === "TRADE") {
-        return marketValue * 0.8;
+        return marketValue * (tradePercentage / 100);
     }
 
     return marketValue;
@@ -793,6 +795,10 @@ function clearTransaction() {
     outgoingCards = {}
     cashPaid = 0;
     cashReceived = 0;
+    buyPercentage = 70;
+    tradePercentage = 80;
+    document.getElementById("buy-percentage").value = 70;
+    document.getElementById("trade-percentage").value = 80;
     renderTransaction();
     updateTransactionTotals();
     updateTransactionPanelHeader();
@@ -1989,6 +1995,32 @@ function switchTab(viewId, tabId) {
     document.getElementById(tabId).classList.add("activeTab");
 }
 
+function setupPricingListeners() {
+    document.getElementById("buy-percentage").addEventListener("change", function () {
+        const value = Number(this.value);
+
+        if (this.value === "" || isNaN(value) || value < 0 || value > 100) {
+            this.value = buyPercentage;
+            return;
+        }
+
+        buyPercentage = value;
+        updateTransactionUI();
+    });
+
+    document.getElementById("trade-percentage").addEventListener("change", function () {
+        const value = Number(this.value);
+
+        if (this.value === "" || isNaN(value) || value < 0 || value > 100) {
+            this.value = tradePercentage;
+            return;
+        }
+
+        tradePercentage = value;
+        updateTransactionUI();
+    });
+}
+
 document.getElementById("search").addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
         runSearch();
@@ -2025,7 +2057,7 @@ transactionPanelHeader.addEventListener("click",toggleTransactionPanel);
 
 startDateInput = document.getElementById("transactionStartDate");
 endDateInput = document.getElementById("transactionEndDate");
-
+setupPricingListeners();
 startDateInput.addEventListener("change", () => {
     if (!endDateInput.value) {
         endDateInput.value = startDateInput.value;
